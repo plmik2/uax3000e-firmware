@@ -256,7 +256,7 @@ jobs:
           echo "🔧 Compiling with $THREADS threads..."
           
           # Compilation retry logic
-          if ! make -j$THREADS; then
+          if ! make -j$THREADS IGNORE_ERRORS="nfs-kernel-server nfs-utils"; then
             echo "⚠️ First compilation attempt failed, retrying with single thread..."
             if ! make -j1; then
               echo "⚠️ Second compilation attempt failed, enabling verbose output..."

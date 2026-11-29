@@ -90,3 +90,16 @@ exit 0
 INNER
 chmod +x package/base-files/files/etc/uci-defaults/99-fix-dns-sysctl
 echo "✅ DNS/缓存优化已固化"
+
+# === 保险：彻底禁用会编译失败的 NFS 服务端（子选项会把它拉回来） ===
+if [ -x ./scripts/config ]; then
+  ./scripts/config --disable PACKAGE_nfs-kernel-server 2>/dev/null || true
+  ./scripts/config --disable PACKAGE_nfs-kernel-server-utils 2>/dev/null || true
+  ./scripts/config --disable PACKAGE_nfs-utils 2>/dev/null || true
+  ./scripts/config --disable PACKAGE_nfs-utils-libs 2>/dev/null || true
+  ./scripts/config --disable PACKAGE_kmod-fs-nfsd 2>/dev/null || true
+  ./scripts/config --disable NFS_KERNEL_SERVER_V4 2>/dev/null || true
+  ./scripts/config --disable PACKAGE_luci-app-nfs 2>/dev/null || true
+  ./scripts/config --disable PACKAGE_luci-i18n-nfs-zh-cn 2>/dev/null || true
+  echo "✅ NFS 服务端相关已强制禁用"
+fi
