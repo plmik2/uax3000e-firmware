@@ -75,3 +75,18 @@ update_golang() {
 }
 
 echo "✅ diy-part2.sh execution completed"
+
+# === 定制：固化 DNS/缓存优化到首次启动 ===
+mkdir -p package/base-files/files/etc/uci-defaults
+cat > package/base-files/files/etc/uci-defaults/99-fix-dns-sysctl <<'INNER'
+#!/bin/sh
+[ -f /etc/sysctl.d/50-local.conf ] && sed -i '/net.core.rmem_max/d' /etc/sysctl.d/50-local.conf
+uci set nlbwmon.@nlbwmon[0].netlink_buffer_size=7500000 2>/dev/null
+uci commit nlbwmon 2>/dev/null
+uci set dhcp.@dnsmasq[0].cachesize=0 2>/dev/null
+uci commit dhcp 2>/dev/null
+sysctl -w net.core.rmem_max=7500000 net.core.wmem_max=7500000 >/dev/null 2>&1
+exit 0
+INNER
+chmod +x package/base-files/files/etc/uci-defaults/99-fix-dns-sysctl
+echo "✅ DNS/缓存优化已固化"

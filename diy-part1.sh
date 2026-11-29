@@ -44,3 +44,14 @@ fi
 #clone_package "https://github.com/gdy666/luci-app-lucky.git" "package/luci-app-lucky"
 
 echo "✅ diy-part1.sh execution completed"
+
+# === 定制：24.10 源无 luci-app-adguardhome，从 master 拉入 ===
+if [ ! -d package/new/luci-app-adguardhome ]; then
+  mkdir -p package/new
+  git clone --depth 1 https://github.com/immortalwrt/luci.git -b master /tmp/luci-master 2>/dev/null
+  if [ -d /tmp/luci-master/applications/luci-app-adguardhome ]; then
+    cp -a /tmp/luci-master/applications/luci-app-adguardhome package/new/
+    echo "✅ luci-app-adguardhome 已从 master 拉入"
+  fi
+  rm -rf /tmp/luci-master
+fi
