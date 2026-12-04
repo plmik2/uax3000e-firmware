@@ -7,51 +7,12 @@
 #
 # https://github.com/P3TERX/Actions-OpenWrt
 # File name: diy-part1.sh
-# Description: OpenWrt DIY script part 1 (Before Update feeds)
+# Description: OpenWrt DIY script part 1 (Before Update Feeds)
+#
+# 注意：workflow 在 diy-part1 之后会执行 `git reset --hard HEAD && git clean -fdx`，
+# 所以这里往 package/ 里 clone 的东西、以及对 feeds.conf.default 的改动都会被清掉！
+# 所有自定义克隆/文件固化都必须放在 diy-part2.sh（git 修复之后）里做。
 #
 
-# Uncomment a feed source
-#sed -i 's/^#\(.*helloworld\)/\1/' feeds.conf.default
-
-# Add a feed source
-echo 'src-git istore https://github.com/linkease/istore.git' >>feeds.conf.default
-
-echo "✅ custom feed added"
-
-clone_package() {
-    local repo=$1
-    local dir=$2
-    
-    if [ -d "$dir" ]; then
-        echo "⚠️ Package $dir already exists, removing old version and re-cloning..."
-        rm -rf "$dir" || {
-            echo "❌ Failed to remove old version $dir!"
-            exit 1
-        }
-    fi
-    
-GIT_CLONE_OUTPUT=$(git clone --depth 1 "$repo" "$dir" 2>&1)
-CLONE_EXIT_CODE=$?
-if [ $CLONE_EXIT_CODE -eq 0 ]; then
-    echo -e "✅ Successfully cloned package: $repo to $dir!"
-else
-    echo -e "❌ Failed to clone package: $repo to $dir!"
-    echo -e "❌ Error message: $GIT_CLONE_OUTPUT"
-    exit 1
-fi
-}
-
-#clone_package "https://github.com/gdy666/luci-app-lucky.git" "package/luci-app-lucky"
-
+echo "ℹ️ diy-part1: 本脚本不做改动（会被后续 git clean -fdx 清掉），定制逻辑见 diy-part2.sh"
 echo "✅ diy-part1.sh execution completed"
-
-# === 定制：24.10 源无 luci-app-adguardhome，从 master 拉入 ===
-if [ ! -d package/new/luci-app-adguardhome ]; then
-  mkdir -p package/new
-  git clone --depth 1 https://github.com/immortalwrt/luci.git -b master /tmp/luci-master 2>/dev/null
-  if [ -d /tmp/luci-master/applications/luci-app-adguardhome ]; then
-    cp -a /tmp/luci-master/applications/luci-app-adguardhome package/new/
-    echo "✅ luci-app-adguardhome 已从 master 拉入"
-  fi
-  rm -rf /tmp/luci-master
-fi
