@@ -127,7 +127,6 @@ jobs:
         run: |
           echo "📦 Installing build dependencies..."
           sudo apt-get -qq update
-          sudo apt-get -qq full-upgrade
           sudo apt-get -qq install -y \
             ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
             bzip2 ccache clang cmake cpio curl device-tree-compiler flex gawk gcc-multilib \
@@ -194,6 +193,19 @@ jobs:
           git fetch --all --depth=100
           git checkout $REPO_BRANCH
 
+      # 注意：必须在 git clean -fdx 之后恢复 dl 缓存，否则会被清掉
+      - name: Restore Source Tarball Cache (dl)
+        uses: actions/cache@v4
+        with:
+          path: openwrt/dl
+          key: dl-${{ github.event.inputs.build_version }}
+          restore-keys: |
+            dl-${{ github.event.inputs.build_version }}-
+            dl-
+
+      - name: Prepare dl dir
+        run: mkdir -p openwrt/dl && du -sh openwrt/dl | cat
+
       - name: Update Feeds
         run: |
           echo "🔄 Updating feeds..."
@@ -252,7 +264,7 @@ jobs:
         id: compile
         run: |
           cd openwrt
-          THREADS=$(($(nproc) * 3 / 2))
+          THREADS=$(($(nproc) * 2))
           echo "🔧 Compiling with $THREADS threads..."
           
           # Compilation retry logic
