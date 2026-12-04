@@ -49,7 +49,11 @@ rm -rf /tmp/adg-src
 # ============================================================
 # 2) 翻墙：把 mihomo 内核 + geo 数据打进固件，免首次联网下载
 # ============================================================
-OC_FILES="package/base-files/files/etc/openclash"
+# 注意：绝对不能放进 /etc/openclash/ —— luci-app-openclash 自己也装
+# Country.mmdb / GeoSite.dat，base-files 占同名路径会触发 check_data_file_clashes，
+# 整个 package/install 就崩（这就是上次编译失败的原因）。
+# 正确做法：先放到 /usr/share/openclash-preload/，首次启动再由脚本拷进 /etc/openclash。
+OC_FILES="package/base-files/files/usr/share/openclash-preload"
 mkdir -p "$OC_FILES/core"
 
 try_dl() { # url outfile
@@ -70,15 +74,13 @@ if [ -n "$MIHOMO_TAG" ]; then
     gunzip -f /tmp/mihomo.gz
     mv /tmp/mihomo "$OC_FILES/core/clash_meta"
     chmod 0755 "$OC_FILES/core/clash_meta"
-    echo "✅ mihomo 内核已打包: $("$OC_FILES/core/clash_meta" -v 2>/dev/null | head -n1)"
+    echo "✅ mihomo 内核已打包: $(ls -la "$OC_FILES/core/clash_meta")"
   fi
 fi
 
-# geo 数据（country.mmdb / geosite / geoip）
 for f in country.mmdb geoip.metadb geosite.dat geoip.dat; do
   try_dl "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/$f" "$OC_FILES/$f" || true
 done
-# OpenClash 习惯的大写文件名
 [ -s "$OC_FILES/geosite.dat" ] && cp -f "$OC_FILES/geosite.dat" "$OC_FILES/GeoSite.dat"
 [ -s "$OC_FILES/geoip.dat" ]   && cp -f "$OC_FILES/geoip.dat"   "$OC_FILES/GeoIP.dat"
 [ -s "$OC_FILES/country.mmdb" ] && cp -f "$OC_FILES/country.mmdb" "$OC_FILES/Country.mmdb"
@@ -125,9 +127,16 @@ INNER
 
 cat > "$UCI_DIR/97-openclash-core" <<'INNER'
 #!/bin/sh
-# OpenClash 首次启动：确保内核可执行 + 目录权限正确
+# OpenClash 首次启动：把预置的内核/地理库铺到 /etc/openclash，并修权限
 mkdir -p /etc/openclash/core /etc/openclash/config /etc/openclash/rule_provider /etc/openclash/proxy_provider
-[ -f /etc/openclash/core/clash_meta ] && chmod 0755 /etc/openclash/core/clash_meta
+P=/usr/share/openclash-preload
+if [ -d "$P" ]; then
+  [ -f "$P/core/clash_meta" ] && cp -f "$P/core/clash_meta" /etc/openclash/core/clash_meta
+  for f in Country.mmdb GeoSite.dat GeoIP.dat geosite.dat geoip.dat country.mmdb; do
+    [ -f "$P/$f" ] && cp -f "$P/$f" /etc/openclash/$f
+  done
+fi
+chmod 0755 /etc/openclash/core/clash_meta 2>/dev/null
 chmod 0755 /etc/openclash 2>/dev/null
 exit 0
 INNER
